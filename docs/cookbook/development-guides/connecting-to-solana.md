@@ -43,3 +43,22 @@ python connecting_to_solana.py
 - **Devnet**: https://api.devnet.solana.com
 - **Testnet**: https://api.testnet.solana.com  
 - **Mainnet**: https://api.mainnet.solana.com
+
+## Checking Block History
+
+`is_connected()` checks node health. A healthy node can still lack older blocks. Before backfilling data, pick a slot where you know a finalized block was produced on the same cluster.
+
+```python
+from solana.rpc.async_api import AsyncClient
+
+
+async def check_history(client: AsyncClient, slot: int) -> None:
+    first = (await client.get_first_available_block()).value
+    print(f"Earliest available block slot: {first}")
+    blocks = (await client.get_blocks(slot, slot)).value
+    print(f"Block listed at slot {slot}: {slot in blocks}")
+```
+
+Call `await check_history(client, slot)` inside the `async with` block above. Both bounds of `get_blocks()` are inclusive, so this checks one slot. A skipped slot has no block. For transaction data, also test the specific method your application needs.
+
+Solana's [public endpoints](https://solana.com/docs/references/clusters) are rate-limited. When comparing Solana RPC plans, use the **Historical Data** field in [Chain.Love](https://solana.chain.love/toolbox/apis) to shortlist providers. Verify retention with the provider and repeat the check using the same slot.
